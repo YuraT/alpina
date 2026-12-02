@@ -2,29 +2,29 @@
 
 [[package]]
 name = "ansible"
-version = "14.4.0"
+version = "14.7.0"
 description = "Radically simple IT automation"
 optional = false
 python-versions = ">=3.12"
 groups = ["main"]
 files = [
-    {file = "ansible-14.4.0-py3-none-any.whl", hash = "sha256:7aedc85a55a9d14933c155101d6ae2d8358e40142b0dba7eb42125a49222b0f4"},
-    {file = "ansible-14.4.0.tar.gz", hash = "sha256:f0b3b8871d6f4e4edd7e47763b18144a32c215f735569be44c49a70e04893519"},
+    {file = "ansible-14.7.0-py3-none-any.whl", hash = "sha256:aacc4c4d9a92465ee683e8f14a8225b0c92990b4abd0bb6eae289a9f1a236eeb"},
+    {file = "ansible-14.7.0.tar.gz", hash = "sha256:453140c26ff1707185cf1ee10c568c3ef6deb84a0d76b4a06c8b31a156f38ce7"},
 ]
 
 [package.dependencies]
-ansible-core = ">=2.21.4,<2.22.0"
+ansible-core = ">=2.21.7,<2.22.0"
 
 [[package]]
 name = "ansible-core"
-version = "2.21.4"
+version = "2.21.7"
 description = "Radically simple IT automation"
 optional = false
 python-versions = ">=3.12"
 groups = ["main"]
 files = [
-    {file = "ansible_core-2.21.4-py3-none-any.whl", hash = "sha256:ebe74d9c8fadcb41ad2151e031bf1e785e3098aaa015019b4e19a0a96f0dcc4f"},
-    {file = "ansible_core-2.21.4.tar.gz", hash = "sha256:81a9329f4f12cfa5008dcab5d1bf23ae69b7effc08c0f00048ab2461147ae95a"},
+    {file = "ansible_core-2.21.7-py3-none-any.whl", hash = "sha256:82ceaded82b8a4de1b7a76c3eb04014b99c009bb85c5f07c0288ab58fbdb719e"},
+    {file = "ansible_core-2.21.7.tar.gz", hash = "sha256:59befcde2782d45f69a47bee3d4451aa4d919be3fc83e97a4c4a334db62c6337"},
 ]
 
 [package.dependencies]
