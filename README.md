@@ -73,3 +73,21 @@ Nextcloud requires some additional work to set up notify_push.
   ```
 
 I should probably get around to automating this at some point.
+
+## Dawarich
+
+The services playbook deploys Dawarich to `~/alpina/apps/dawarich`, at
+`https://dawarich.cazzzer.com` in production and `https://dawarich.lab.cazzzer.com`
+in staging. The hostnames must resolve to the corresponding Traefik instance.
+Sidekiq runs inside the web process; PostGIS and Redis have no published ports.
+
+On first start, the app replaces the seeded `demo@dawarich.app` administrator's
+default password before serving requests. Retrieve
+`vault_dawarich_initial_admin_password` from the shared `group_vars/alpina/vault.yml`
+through the usual `alpina` vault workflow. Change the
+account email and password after signing in; restarts leave changed credentials
+alone. SMTP is not configured.
+
+Before upgrading, review the [Dawarich update guide](https://dawarich.app/docs/self-hosting/updating/)
+and back up PostgreSQL along with the files under `/mnt/dock/dawarich`. Keep the
+vault: changing `SECRET_KEY_BASE` can make encrypted data unreadable.

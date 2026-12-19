@@ -36,5 +36,6 @@
       - vpgen
       - pgrok
       - n8n
+      - dawarich
       - minecruft
   import_tasks: deploy_collection.yml

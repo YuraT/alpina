@@ -1,0 +1,64 @@
+{% import 'contrib/compose_helpers.j2' as helpers with context %}
+
+networks:
+  {{ helpers.default_network(191) | indent(2) }}
+
+services:
+  app:
+    image: freikin/dawarich:1.25.0
+    container_name: dawarich_app
+    labels:
+      - {{ helpers.traefik_labels('dawarich', port='3000') | indent(6) }}
+    restart: unless-stopped
+    stop_grace_period: 60s
+    entrypoint: web-entrypoint.sh
+    command: ["/bin/sh", "/usr/local/bin/start-dawarich.sh"]
+    env_file:
+      - .env.dawarich
+    volumes:
+      - ./start-dawarich.sh:/usr/local/bin/start-dawarich.sh:ro
+      - {{ base_volume_path }}/dawarich/public:/var/app/public
+      - {{ base_volume_path }}/dawarich/watched:/var/app/tmp/imports/watched
+      - {{ base_volume_path }}/dawarich/storage:/var/app/storage
+    depends_on:
+      db:
+        condition: service_healthy
+        restart: true
+      redis:
+        condition: service_healthy
+        restart: true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null --header=\"Host: $$DOMAIN\" --header='X-Forwarded-Proto: https' http://127.0.0.1:3000/api/v1/ready"]
+      interval: 10s
+      timeout: 10s
+      retries: 30
+      start_period: 30s
+
+  db:
+    image: {{ 'imresamu/postgis' if ansible_facts['architecture'] in ['aarch64', 'arm64'] else 'postgis/postgis' }}:17-3.5-alpine
+    container_name: dawarich_db
+    restart: unless-stopped
+    shm_size: 1g
+    env_file:
+      - .env.db
+    volumes:
+      - {{ base_volume_path }}/dawarich/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  redis:
+    image: redis:8-alpine
+    container_name: dawarich_redis
+    restart: unless-stopped
+    command: ["redis-server", "--save", "900", "1", "--save", "300", "10"]
+    volumes:
+      - {{ base_volume_path }}/dawarich/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
