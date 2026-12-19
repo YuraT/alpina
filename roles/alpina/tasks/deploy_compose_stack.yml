@@ -18,7 +18,10 @@
   template:
     src: "{{ item.src }}"
     dest: "{{ current_stack_dest }}/{{ item.path | regex_replace('\\.j2$', '') }}"
-    mode: "644"
+    mode: "{{ '0600' if is_env_template else '0644' }}"
+  diff: "{{ not is_env_template }}"
+  vars:
+    is_env_template: "{{ (item.path | basename) is match('^\\.env(?:\\.|$)') }}"
   loop: "{{ query('community.general.filetree', current_stack_source) }}"
   when: item.state == "file" and (item.path | regex_search('\\.j2$')) is not none
 
