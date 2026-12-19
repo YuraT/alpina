@@ -6,7 +6,7 @@ default:
       - subnet: {{ docker_ipv6_subnet | ansible.utils.ipsubnet(80, subnet_index) }}
 {% endmacro %}
 
-{% macro traefik_labels(host, port='', path_prefix='', auth=false, wildcard=false) %}
+{% macro traefik_labels(host, port='', scheme='', path_prefix='', auth=false, wildcard=false) %}
 {% set name = host ~ (wildcard * '-*') ~ path_prefix -%}
 {% set tls_base = domain %}
 {% if wildcard -%}
@@ -23,6 +23,9 @@ traefik.enable=true
 {% if port -%}
 - traefik.http.routers.r-{{ name }}.service=svc-{{ name }}
 - traefik.http.services.svc-{{ name }}.loadbalancer.server.port={{ port }}
+{% endif %}
+{% if scheme -%}
+- traefik.http.services.svc-{{ name }}.loadbalancer.server.scheme={{ scheme }}
 {% endif %}
 {% if auth -%}
 - traefik.http.routers.r-{{ name }}.middlewares=authentik@docker

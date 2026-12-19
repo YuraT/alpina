@@ -9,6 +9,7 @@ services:
     container_name: woodpecker_server
     labels:
       - {{ helpers.traefik_labels('woodpecker', port='8000') | indent(6) }}
+      - {{ helpers.traefik_labels('woodpecker-grpc', port='9000', scheme='h2c') | indent(6) }}
     restart: unless-stopped
     volumes:
       - {{ base_volume_path }}/woodpecker/data:/var/lib/woodpecker
