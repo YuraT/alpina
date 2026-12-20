@@ -81,6 +81,9 @@ dawarich_db_password: "{{ vault_dawarich_db_password }}"
 dawarich_secret_key_base: "{{ vault_dawarich_secret_key_base }}"
 dawarich_initial_admin_password: "{{ vault_dawarich_initial_admin_password }}"
 
+# Immich
+immich_db_password: "{{ vault_immich_db_password }}"
+
 # Minecruft
 
 minecruft_cf_api_key: "{{ vault_minecruft_cf_api_key }}"

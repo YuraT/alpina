@@ -1,0 +1,54 @@
+{% import 'contrib/compose_helpers.j2' as helpers with context %}
+
+networks:
+  {{ helpers.default_network(190) | indent(2) }}
+
+services:
+  immich-server:
+    image: ghcr.io/immich-app/immich-server:v4
+    container_name: immich_server
+    restart: unless-stopped
+    env_file:
+      - .env.immich-server
+    volumes:
+      - {{ base_volume_path }}/immich/library:/data
+      - {{ base_volume_path }}/immich/server-cache:/cache
+      - /etc/localtime:/etc/localtime:ro
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    labels:
+      - {{ helpers.traefik_labels('immich', port='2283') | indent(6) }}
+
+  immich-machine-learning:
+    image: ghcr.io/immich-app/immich-machine-learning:v4-openvino
+    container_name: immich_ml
+    restart: unless-stopped
+    volumes:
+      - {{ base_volume_path }}/immich/model-cache:/cache
+    devices:
+      - /dev/dri:/dev/dri
+
+  redis:
+    image: docker.io/valkey/valkey:9
+    container_name: immich_redis
+    restart: unless-stopped
+    volumes:
+      - {{ base_volume_path }}/immich/redis:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -qx PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  database:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    container_name: immich_postgres
+    restart: unless-stopped
+    shm_size: 128mb
+    env_file:
+      - .env.database
+    volumes:
+      - {{ base_volume_path }}/immich/postgres:/var/lib/postgresql/data

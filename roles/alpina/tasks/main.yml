@@ -37,5 +37,6 @@
       - pgrok
       - n8n
       - dawarich
+      - immich
       - minecruft
   import_tasks: deploy_collection.yml
