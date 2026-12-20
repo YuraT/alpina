@@ -38,5 +38,5 @@
       - n8n
       - dawarich
       - immich
-      - minecruft
+      # - minecruft
   import_tasks: deploy_collection.yml
