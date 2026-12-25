@@ -23,6 +23,8 @@ auth_nextcloud_client_secret: "{{ vault_auth_nextcloud_client_secret }}"
 arrstack_password: "{{ vault_arrstack_password }}"
 auth_vpgen_client_secret: "{{ vault_auth_vpgen_client_secret }}"
 auth_pgrok_client_secret: "{{ vault_auth_pgrok_client_secret }}"
+auth_dawarich_client_secret: "{{ vault_auth_dawarich_client_secret }}"
+auth_immich_client_secret: "{{ vault_auth_immich_client_secret }}"
 
 auth_default_enrollment_group: vpgen
 

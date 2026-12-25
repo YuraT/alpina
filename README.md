@@ -74,6 +74,43 @@ Nextcloud requires some additional work to set up notify_push.
 
 I should probably get around to automating this at some point.
 
+## Authentik OIDC email verification
+
+The shared OAuth2 blueprint reports an email as verified only when the user's
+current email exactly matches their `alpina_verified_email` attribute. Only
+administrators or a successful email verification flow should set this
+attribute. Authentik's built-in email scope and forward-auth providers are
+unchanged.
+
+To backfill existing users whose addresses you already trust, run this **once
+per Authentik instance**, from `~/alpina/services/authentik`. It records the
+current addresses of internal and external users, excluding service accounts
+and users without an email. It does not send verification mail.
+
+```sh
+docker compose exec -T worker ak shell <<'PY'
+from django.db import transaction
+from authentik.core.models import User, UserTypes
+
+with transaction.atomic():
+    users = User.objects.filter(
+        type__in=[UserTypes.INTERNAL, UserTypes.EXTERNAL]
+    ).exclude(email="").select_for_update()
+    updated = 0
+    for user in users:
+        if user.attributes.get("alpina_verified_email") != user.email:
+            user.attributes["alpina_verified_email"] = user.email
+            user.save(update_fields=["attributes"])
+            updated += 1
+print(f"Recorded verified email addresses for {updated} users.")
+PY
+```
+
+Do not rerun this as a routine job: it would mark new or changed addresses
+verified without checking mailbox ownership. For new users or changed
+addresses, verify mailbox ownership before setting the attribute. The existing
+enrollment email stage does not populate it.
+
 ## Dawarich
 
 The services playbook deploys Dawarich to `~/alpina/apps/dawarich`, at
@@ -88,6 +125,20 @@ through the usual `alpina` vault workflow. Change the
 account email and password after signing in; restarts leave changed credentials
 alone. SMTP is not configured.
 
+Use **Authentik** on the login page to sign in as a member of `admins` or `users`.
+New OIDC users are provisioned on first login. To link an existing account,
+the matching email must be verified in Authentik. Dawarich then asks for the
+existing Dawarich password to confirm the link. SMTP is needed only for
+Dawarich's optional email fallback.
+
 Before upgrading, review the [Dawarich update guide](https://dawarich.app/docs/self-hosting/updating/)
 and back up PostgreSQL along with the files under `/mnt/dock/dawarich`. Keep the
 vault: changing `SECRET_KEY_BASE` can make encrypted data unreadable.
+
+## Immich
+
+At `https://immich.<domain>`, members of `admins` or `users` can use **Sign in
+with Authentik** on the web or from the Immich mobile app. To keep an existing
+Immich library and account, sign in with the existing credentials first and link
+OAuth in **Account Settings**. The deployment manages the OAuth settings through
+the server environment; local login is not disabled.

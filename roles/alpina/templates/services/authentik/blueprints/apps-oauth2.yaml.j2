@@ -4,46 +4,78 @@ metadata:
     blueprints.goauthentik.io/instantiate: "true"
   name: Alpina - OAuth2 Apps
 entries:
+  - identifiers:
+      name: Alpina Verified Email
+    model: authentik_providers_oauth2.scopemapping
+    id: alpina-verified-email
+    attrs:
+      scope_name: email
+      description: Email address and its verification status
+      expression: |
+        email = request.user.email
+        return {
+            "email": email,
+            "email_verified": bool(email) and request.user.attributes.get("alpina_verified_email") == email,
+        }
+
   {% set apps = {
     "Grafana": {
-      "redirect_uri": "https://grafana."~ domain ~"/login/generic_oauth",
+      "redirect_uris": ["https://grafana."~ domain ~"/login/generic_oauth"],
       "icon": "https://grafana."~ domain ~"/public/img/grafana_icon.svg",
       "client_secret": auth_grafana_client_secret,
       "ui_group": "Services",
       "allowed_for_groups": ["admins"],
     },
     "Minio": {
-      "redirect_uri": "https://minio."~ domain ~"/oauth_callback",
+      "redirect_uris": ["https://minio."~ domain ~"/oauth_callback"],
       "icon": "https://minio."~ domain ~"/logo192.png",
       "client_secret": auth_minio_client_secret,
       "ui_group": "Services",
       "allowed_for_groups": ["admins"],
     },
     "Gitea": {
-      "redirect_uri": "https://gitea."~ domain ~"/user/oauth2/Authentik/callback",
+      "redirect_uris": ["https://gitea."~ domain ~"/user/oauth2/Authentik/callback"],
       "icon": "https://gitea."~ domain ~"/assets/img/logo.svg",
       "client_secret": auth_gitea_client_secret,
       "ui_group": "Apps",
       "allowed_for_groups": ["admins", "users"],
     },
     "Nextcloud": {
-      "redirect_uri": "https://nc."~ domain ~"/apps/sociallogin/custom_oidc/authentik",
+      "redirect_uris": ["https://nc."~ domain ~"/apps/sociallogin/custom_oidc/authentik"],
       "icon": "https://nc."~ domain ~"/apps/theming/favicon",
       "client_secret": auth_nextcloud_client_secret,
       "ui_group": "Apps",
       "allowed_for_groups": ["admins", "users"],
     },
     "VPGen": {
-      "redirect_uri": "https://vpgen."~ domain ~"/auth/authentik/callback",
+      "redirect_uris": ["https://vpgen."~ domain ~"/auth/authentik/callback"],
       "icon": "https://vpgen."~ domain ~"/favicon.png",
       "client_secret": auth_vpgen_client_secret,
       "ui_group": "Apps",
       "allowed_for_groups": ["admins", "users", "vpgen"],
     },
     "Pgrok": {
-      "redirect_uri": "https://pgrok."~ domain ~"/-/oidc/callback",
+      "redirect_uris": ["https://pgrok."~ domain ~"/-/oidc/callback"],
       "icon": "https://pgrok."~ domain ~"/pgrok.svg",
       "client_secret": auth_pgrok_client_secret,
+      "ui_group": "Apps",
+      "allowed_for_groups": ["admins", "users"],
+    },
+    "Dawarich": {
+      "redirect_uris": ["https://dawarich."~ domain ~"/users/auth/openid_connect/callback"],
+      "icon": "https://dawarich."~ domain ~"/assets/logo.svg",
+      "client_secret": auth_dawarich_client_secret,
+      "ui_group": "Apps",
+      "allowed_for_groups": ["admins", "users"],
+    },
+    "Immich": {
+      "redirect_uris": [
+        "https://immich."~ domain ~"/auth/login",
+        "https://immich."~ domain ~"/user-settings",
+        "app.immich:///oauth-callback",
+      ],
+      "icon": "https://immich."~ domain ~"/icon.svg",
+      "client_secret": auth_immich_client_secret,
       "ui_group": "Apps",
       "allowed_for_groups": ["admins", "users"],
     },
@@ -57,19 +89,23 @@ entries:
       authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
       invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
       client_type: confidential
+      # Authentik 2026.11 does not enable any grants by default for blueprint-created OAuth2 providers.
+      grant_types: [authorization_code]
       client_id: {{ app | lower }}
       client_secret: {{ apps[app]["client_secret"] }}
       property_mappings:
         - !Find [authentik_providers_oauth2.scopemapping, [scope_name, openid]]
-        - !Find [authentik_providers_oauth2.scopemapping, [scope_name, email]]
+        - !KeyOf alpina-verified-email
         - !Find [authentik_providers_oauth2.scopemapping, [scope_name, profile]]
         {% if app == "Minio" -%}
         - !Find [authentik_providers_oauth2.scopemapping, [scope_name, minio]]
         {%- endif %}
 
       redirect_uris:
+        {% for uri in apps[app]["redirect_uris"] -%}
         - matching_mode: strict
-          url: {{ apps[app]["redirect_uri"] }}
+          url: "{{ uri }}"
+        {% endfor %}
       # Necessary for JWKS to be generated correctly
       signing_key: !Find [authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]]
 
